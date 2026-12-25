@@ -4,7 +4,7 @@ import * as SQLite from "expo-sqlite";
 // Open the database
 const dbPromise = SQLite.openDatabaseAsync("commandes.db");
 
-// Initialize the database
+// Initialize the database and migrate older versions
 export async function initDB() {
     const db = await dbPromise;
 
@@ -17,11 +17,36 @@ export async function initDB() {
         );
     `);
 
+    // Check existing columns to support older databases
+    const columns = await db.getAllAsync(
+        "PRAGMA table_info(commandes)"
+    );
+
+    const columnNames = columns.map((column) => column.name);
+
+    if (!columnNames.includes("latitude")) {
+        await db.execAsync(
+            "ALTER TABLE commandes ADD COLUMN latitude REAL"
+        );
+    }
+
+    if (!columnNames.includes("longitude")) {
+        await db.execAsync(
+            "ALTER TABLE commandes ADD COLUMN longitude REAL"
+        );
+    }
+
+    if (!columnNames.includes("ville")) {
+        await db.execAsync(
+            "ALTER TABLE commandes ADD COLUMN ville TEXT"
+        );
+    }
+
     console.log("Database initialized!");
 }
 
-// Save an order
-export async function sauvegarderCommande(items, total) {
+// Save an order, with optional GPS location
+export async function sauvegarderCommande(items, total, localisation = null) {
     await initDB();
 
     const db = await dbPromise;
@@ -29,12 +54,20 @@ export async function sauvegarderCommande(items, total) {
     const date = new Date().toISOString();
     const contenu = JSON.stringify(items);
 
+    const latitude = localisation?.latitude ?? null;
+    const longitude = localisation?.longitude ?? null;
+    const ville = localisation?.ville ?? null;
+
     await db.runAsync(
-        `INSERT INTO commandes (date, total, contenu)
-         VALUES (?, ?, ?)`,
+        `INSERT INTO commandes
+         (date, total, contenu, latitude, longitude, ville)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         date,
         total,
-        contenu
+        contenu,
+        latitude,
+        longitude,
+        ville
     );
 
     console.log("Commande sauvegardée!");
@@ -47,7 +80,7 @@ export async function getCommandes() {
     const db = await dbPromise;
 
     const commandes = await db.getAllAsync(
-        `SELECT * FROM commandes ORDER BY date DESC`
+        "SELECT * FROM commandes ORDER BY date DESC"
     );
 
     return commandes.map((commande) => ({
@@ -63,7 +96,7 @@ export async function supprimerCommande(id) {
     const db = await dbPromise;
 
     await db.runAsync(
-        `DELETE FROM commandes WHERE id = ?`,
+        "DELETE FROM commandes WHERE id = ?",
         id
     );
 

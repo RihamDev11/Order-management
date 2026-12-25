@@ -9,31 +9,54 @@ import {
   View,
 } from "react-native";
 
+import * as Haptics from "expo-haptics";
+
 import {
   articles,
   calculerTTC,
 } from "../../../data/articles";
 
-// Redux imports
 import { useDispatch } from "react-redux";
 import { ajouterArticle } from "../../../redux/panierSlice";
 
 export default function Accueil() {
-
-  // Get dispatch
   const dispatch = useDispatch();
+
+  const ajouterAuPanier = async (article) => {
+    dispatch(
+      ajouterArticle({
+        id: article.code,
+        nom: article.nom,
+        prix: calculerTTC(article),
+      })
+    );
+
+    try {
+      await Haptics.impactAsync(
+        Haptics.ImpactFeedbackStyle.Light
+      );
+    } catch (error) {
+      console.log("Haptic feedback unavailable:", error);
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
-
       <Text style={styles.titre}>
         Catalogue EMSI
       </Text>
 
+      <Pressable
+        style={styles.boutonScanner}
+        onPress={() => router.push("/scanner")}
+      >
+        <Text style={styles.texteBoutonScanner}>
+          Scanner un produit QR
+        </Text>
+      </Pressable>
+
       {articles.map((a) => (
-
         <View key={a.code} style={styles.carte}>
-
           <Text style={styles.nom}>
             {a.nom}
           </Text>
@@ -68,34 +91,21 @@ export default function Accueil() {
             </Text>
           </Pressable>
 
-          {/* Add product using Redux */}
           <Pressable
             style={styles.boutonAjouter}
-            onPress={() =>
-              dispatch(
-                ajouterArticle({
-                  id: a.code,
-                  nom: a.nom,
-                  prix: calculerTTC(a),
-                })
-              )
-            }
+            onPress={() => ajouterAuPanier(a)}
           >
             <Text style={styles.texteBouton}>
               Ajouter au panier
             </Text>
           </Pressable>
-
         </View>
-
       ))}
-
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#F3F6FA",
@@ -106,6 +116,20 @@ const styles = StyleSheet.create({
     fontSize: 25,
     fontWeight: "bold",
     marginBottom: 20,
+  },
+
+  boutonScanner: {
+    backgroundColor: "#7C3AED",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    marginBottom: 20,
+  },
+
+  texteBoutonScanner: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
   },
 
   carte: {
@@ -160,5 +184,4 @@ const styles = StyleSheet.create({
     color: "white",
     fontWeight: "bold",
   },
-
 });

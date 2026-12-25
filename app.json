@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "emsi-catalogue",
@@ -36,7 +37,19 @@
       "expo-sqlite",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "EMSI Catalogue utilise votre position pour localiser vos commandes."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "EMSI Catalogue utilise la caméra pour scanner les QR codes des produits."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
